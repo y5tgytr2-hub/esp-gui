@@ -1,0 +1,328 @@
+-- =====================================================
+-- ESP HUB FULL SYSTEM | NO LIBRARY | ONE FILE
+-- Drag UI + Lock To Screen (PC + Mobile)
+-- =====================================================
+
+-- ================= SERVICES =================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
+
+-- ================= ESP SETTINGS =================
+local ESP = {
+	Enabled = false,
+	Box = true,
+	Name = true,
+	HP = true,
+	Distance = true,
+
+	TeamMode = "All", -- All / Enemy / Friend
+
+	BoxThickness = 2,
+	ColorEnemy = Color3.fromRGB(255,80,80),
+	ColorFriend = Color3.fromRGB(80,170,255)
+}
+
+-- =====================================================
+-- MAIN UI
+-- =====================================================
+local MainUI = Instance.new("ScreenGui", PlayerGui)
+MainUI.Name = "ESP_HUB_UI"
+MainUI.Enabled = false
+MainUI.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame", MainUI)
+Frame.Size = UDim2.new(0,460,0,300)
+Frame.Position = UDim2.new(0.5,-230,0.5,-155)
+Frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Frame.BorderSizePixel = 0
+Instance.new("UICorner",Frame).CornerRadius = UDim.new(0,14)
+
+local Title = Instance.new("TextLabel",Frame)
+Title.Size = UDim2.new(1,-50,0,40)
+Title.Position = UDim2.new(0,10,0,0)
+Title.Text = "ESP HUB"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextColor3 = Color3.new(1,1,1)
+Title.BackgroundTransparency = 1
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseBtn = Instance.new("TextButton",Frame)
+CloseBtn.Size = UDim2.new(0,36,0,36)
+CloseBtn.Position = UDim2.new(1,-46,0,4)
+CloseBtn.Text = "X"
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 18
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(180,50,50)
+CloseBtn.BorderSizePixel = 0
+Instance.new("UICorner",CloseBtn).CornerRadius = UDim.new(1,0)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	MainUI.Enabled = false
+end)
+
+-- =====================================================
+-- DRAG UI + LOCK TO SCREEN
+-- =====================================================
+local draggingUI = false
+local dragStartUI
+local startPosUI
+
+local function ClampToScreen(pos)
+	local view = Camera.ViewportSize
+	local size = Frame.AbsoluteSize
+
+	local minX = 0
+	local minY = 0
+	local maxX = view.X - size.X
+	local maxY = view.Y - size.Y
+
+	return UDim2.new(
+		0,
+		math.clamp(pos.X.Offset, minX, maxX),
+		0,
+		math.clamp(pos.Y.Offset, minY, maxY)
+	)
+end
+
+Title.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1
+	or i.UserInputType == Enum.UserInputType.Touch then
+		draggingUI = true
+		dragStartUI = i.Position
+		startPosUI = Frame.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(i)
+	if draggingUI and (
+		i.UserInputType == Enum.UserInputType.MouseMovement
+		or i.UserInputType == Enum.UserInputType.Touch
+	) then
+		local delta = i.Position - dragStartUI
+		local newPos = UDim2.new(
+			0,
+			startPosUI.X.Offset + delta.X,
+			0,
+			startPosUI.Y.Offset + delta.Y
+		)
+		Frame.Position = ClampToScreen(newPos)
+	end
+end)
+
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1
+	or i.UserInputType == Enum.UserInputType.Touch then
+		draggingUI = false
+	end
+end)
+
+-- ================= SCROLL =================
+local Scroll = Instance.new("ScrollingFrame",Frame)
+Scroll.Position = UDim2.new(0,10,0,50)
+Scroll.Size = UDim2.new(1,-20,1,-60)
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Scroll.CanvasSize = UDim2.new(0,0,0,0)
+Scroll.ScrollBarThickness = 6
+Scroll.BackgroundTransparency = 1
+
+local Layout = Instance.new("UIListLayout",Scroll)
+Layout.Padding = UDim.new(0,8)
+
+-- ================= UI HELPERS =================
+local function Corner(o,r)
+	local c=Instance.new("UICorner",o)
+	c.CornerRadius=UDim.new(0,r)
+end
+
+local function MakeToggle(text,default,cb)
+	local b=Instance.new("TextButton",Scroll)
+	b.Size=UDim2.new(1,0,0,34)
+	b.BackgroundColor3=Color3.fromRGB(35,35,35)
+	b.TextColor3=Color3.new(1,1,1)
+	b.Font=Enum.Font.Gotham
+	b.TextSize=14
+	b.BorderSizePixel=0
+	Corner(b,8)
+
+	local s=default
+	b.Text=text..": "..(s and "ON" or "OFF")
+	b.MouseButton1Click:Connect(function()
+		s=not s
+		b.Text=text..": "..(s and "ON" or "OFF")
+		cb(s)
+	end)
+end
+
+-- ================= CONTROLS =================
+MakeToggle("ESP",false,function(v) ESP.Enabled=v end)
+MakeToggle("Box",true,function(v) ESP.Box=v end)
+MakeToggle("Name",true,function(v) ESP.Name=v end)
+MakeToggle("HP Bar",true,function(v) ESP.HP=v end)
+MakeToggle("Distance",true,function(v) ESP.Distance=v end)
+
+-- ================= HUB BUTTON =================
+local ToggleGui=Instance.new("ScreenGui",PlayerGui)
+ToggleGui.ResetOnSpawn=false
+
+local HubBtn=Instance.new("TextButton",ToggleGui)
+HubBtn.Size=UDim2.new(0,150,0,50)
+HubBtn.Position=UDim2.new(0,20,0.45,0)
+HubBtn.Text="OPEN HUB"
+HubBtn.Font=Enum.Font.GothamBold
+HubBtn.TextSize=16
+HubBtn.BackgroundColor3=Color3.fromRGB(20,20,20)
+HubBtn.TextColor3=Color3.new(1,1,1)
+HubBtn.BorderSizePixel=0
+Corner(HubBtn,14)
+
+HubBtn.MouseButton1Click:Connect(function()
+	MainUI.Enabled=true
+	HubBtn.Visible=false
+end)
+
+MainUI:GetPropertyChangedSignal("Enabled"):Connect(function()
+	if not MainUI.Enabled then
+		HubBtn.Visible=true
+	end
+end)
+
+-- =====================================================
+-- DRAG HUB BUTTON (OPEN HUB)
+-- =====================================================
+local draggingBtn = false
+local dragStartBtn
+local startPosBtn
+
+local function ClampBtn(pos)
+	local view = Camera.ViewportSize
+	local size = HubBtn.AbsoluteSize
+
+	local minX = 0
+	local minY = 0
+	local maxX = view.X - size.X
+	local maxY = view.Y - size.Y
+
+	return UDim2.new(
+		0,
+		math.clamp(pos.X.Offset, minX, maxX),
+		0,
+		math.clamp(pos.Y.Offset, minY, maxY)
+	)
+end
+
+HubBtn.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1
+	or i.UserInputType == Enum.UserInputType.Touch then
+		draggingBtn = true
+		dragStartBtn = i.Position
+		startPosBtn = HubBtn.Position
+	end
+end)
+
+UIS.InputChanged:Connect(function(i)
+	if draggingBtn and (
+		i.UserInputType == Enum.UserInputType.MouseMovement
+		or i.UserInputType == Enum.UserInputType.Touch
+	) then
+		local delta = i.Position - dragStartBtn
+		local newPos = UDim2.new(
+			0,
+			startPosBtn.X.Offset + delta.X,
+			0,
+			startPosBtn.Y.Offset + delta.Y
+		)
+		HubBtn.Position = ClampBtn(newPos)
+	end
+end)
+
+UIS.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1
+	or i.UserInputType == Enum.UserInputType.Touch then
+		draggingBtn = false
+	end
+end)
+
+-- =====================================================
+-- ESP SYSTEM (Drawing)
+-- =====================================================
+local ESPObjects={}
+
+local function NewESP(p)
+	if p==LP then return end
+	ESPObjects[p]={
+		box=Drawing.new("Square"),
+		txt=Drawing.new("Text"),
+		hpbg=Drawing.new("Square"),
+		hp=Drawing.new("Square")
+	}
+	ESPObjects[p].box.Filled=false
+	ESPObjects[p].txt.Center=true
+	ESPObjects[p].txt.Outline=true
+end
+
+local function RemoveESP(p)
+	if ESPObjects[p] then
+		for _,v in pairs(ESPObjects[p]) do v:Remove() end
+		ESPObjects[p]=nil
+	end
+end
+
+for _,p in ipairs(Players:GetPlayers()) do NewESP(p) end
+Players.PlayerAdded:Connect(NewESP)
+Players.PlayerRemoving:Connect(RemoveESP)
+
+RunService.RenderStepped:Connect(function()
+	for p,o in pairs(ESPObjects) do
+		for _,v in pairs(o) do v.Visible=false end
+		if not ESP.Enabled then continue end
+
+		local c=p.Character
+		local hrp=c and c:FindFirstChild("HumanoidRootPart")
+		local hum=c and c:FindFirstChildOfClass("Humanoid")
+		if not hrp or not hum or hum.Health<=0 then continue end
+
+		local pos,on=Camera:WorldToViewportPoint(hrp.Position)
+		if not on then continue end
+
+		local dist=(Camera.CFrame.Position-hrp.Position).Magnitude
+		local size=math.clamp(2000/dist,30,160)
+		local color=(p.Team==LP.Team) and ESP.ColorFriend or ESP.ColorEnemy
+
+		if ESP.Box then
+			o.box.Size=Vector2.new(size,size*1.5)
+			o.box.Position=Vector2.new(pos.X-size/2,pos.Y-size/2)
+			o.box.Thickness=ESP.BoxThickness
+			o.box.Color=color
+			o.box.Visible=true
+		end
+
+		if ESP.Name then
+			o.txt.Text=p.Name..(ESP.Distance and (" ["..math.floor(dist).."m]") or "")
+			o.txt.Position=Vector2.new(pos.X,pos.Y-size/2-14)
+			o.txt.Color=color
+			o.txt.Visible=true
+		end
+
+		if ESP.HP then
+			local hpP=math.clamp(hum.Health/hum.MaxHealth,0,1)
+			o.hpbg.Size=Vector2.new(4,size*1.5)
+			o.hpbg.Position=Vector2.new(pos.X-size/2-6,pos.Y-size/2)
+			o.hpbg.Color=Color3.fromRGB(40,40,40)
+			o.hpbg.Visible=true
+
+			o.hp.Size=Vector2.new(4,size*1.5*hpP)
+			o.hp.Position=Vector2.new(
+				pos.X-size/2-6,
+				pos.Y-size/2+size*1.5*(1-hpP)
+			)
+			o.hp.Color=Color3.fromRGB(255*(1-hpP),255*hpP,0)
+			o.hp.Visible=true
+		end
+	end
+end)
